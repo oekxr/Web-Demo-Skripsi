@@ -1,20 +1,19 @@
-# YtViral Lab
+# Demo Klasifikasi Viralitas Video YouTube
 
 Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada penelitian video YouTube bergenre *brainrot* dan horor anak.
 
-- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Pilih filter label **Semua**, **Viral**, atau **Tidak viral**. Cari judul atau kanal, tinjau 12 fitur metadata, lalu pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian.
+- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Pilih filter label **Semua**, **Viral**, atau **Tidak viral**. Ketik judul, kanal, atau ID pada kolom **Video dari dataset**, lalu pilih salah satu dari hingga 40 saran. Tinjau 12 fitur metadata dan pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian.
 - **Link YouTube** menerima URL video publik dari salah satu kanal penelitian. **Tinjau Metadata** mengambil data YouTube terbaru, menampilkan 12 fitur dan patokan historis kanal pada 19 Juni 2026, serta memberi tahu jika video sudah tercatat di dataset. Jika video termasuk data uji, **Buka di Video Uji** membuka rekaman eksperimennya. **Lihat Prediksi** menjalankan model dan mengukur status video terhadap patokan historis.
 - **Kanal Penelitian** memuat 218 kanal dan jumlah video analisisnya. Daftar ditampilkan 10 kanal per halaman, dengan tautan ke setiap kanal.
-- **Evaluasi** menyajikan sembilan skenario yang membandingkan XGBoost, Random Forest, dan Linear SVM. Pilih skenario dan model untuk melihat confusion matrix, kurva Precision–Recall, kurva ROC, dan hasil pengacakan blok atribut jika tersedia.
-- **Metodologi** merangkum sepuluh tahap penelitian dan menjelaskan 12 fitur masukan model.
 
 ## Isi proyek
 
 | Berkas | Kegunaan |
 | --- | --- |
 | app.py | Tampilan Streamlit, pemilih video, hasil, dan daftar kanal. |
-| research_views.py | Halaman evaluasi dan metodologi. |
-| styles.css | Tata letak dan gaya visual YtViral Lab. |
+| video_picker.py | Kolom gabungan untuk mencari dan memilih video uji. |
+| styles.css | Tata letak dan gaya visual demo. |
+| static/fonts/ | Font WOFF2 dan lisensi DM Sans, Plus Jakarta Sans, serta JetBrains Mono dari Google Fonts. |
 | demo_core.py | Pengolahan 12 fitur, YouTube Data API, inferensi, dan aturan label historis. |
 | models/RandomForest__snapshot__original.joblib | Model Random Forest tanpa resampling, kalibrator, fitur, dan ambang hasil eksperimen penelitian. |
 | data/test_videos.csv | Video pada bagian uji, fitur, label, dan hasil prediksi eksperimen. |
@@ -29,7 +28,7 @@ Data runtime dibuat dari dataset penelitian yang disediakan. Ambang keputusan di
 
 ## Deploy gratis ke Streamlit Community Cloud
 
-1. Unggah berkas proyek ini ke satu repositori GitHub. Sertakan folder data, model di folder models, dan konfigurasi tema di .streamlit/config.toml.
+1. Unggah berkas proyek ini ke satu repositori GitHub. Sertakan folder data, model di folder models, folder static/fonts, dan konfigurasi tema di .streamlit/config.toml.
 2. Di Streamlit Community Cloud, pilih **Create app**, lalu pilih repositori, branch, dan **app.py** sebagai berkas utama.
 3. Di **Advanced settings**, pilih **Python 3.13**, sesuai versi utama eksperimen.
 4. Buka kolom **Secrets** dan isi pengaturan berikut dengan key dari proyek Google Cloud yang sudah mengaktifkan **YouTube Data API v3**.

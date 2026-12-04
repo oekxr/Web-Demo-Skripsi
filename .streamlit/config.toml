@@ -1,10 +1,35 @@
 [theme]
 base = "light"
-primaryColor = "#B91C31"
+primaryColor = "#DC2626"
 backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#EEF3F9"
-textColor = "#142238"
-font = "sans serif"
+secondaryBackgroundColor = "#F1F5F9"
+textColor = "#0F172A"
+borderColor = "#E2E8F0"
+showWidgetBorder = true
+font = "DM Sans, sans-serif"
+headingFont = "Plus Jakarta Sans, sans-serif"
+codeFont = "JetBrains Mono, monospace"
+
+[[theme.fontFaces]]
+family = "DM Sans"
+url = "app/static/fonts/dm-sans-latin.woff2"
+weight = "400 700"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Plus Jakarta Sans"
+url = "app/static/fonts/plus-jakarta-sans-latin.woff2"
+weight = "400 700"
+style = "normal"
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-latin.woff2"
+weight = "400 700"
+style = "normal"
+
+[server]
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
