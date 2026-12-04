@@ -29,8 +29,7 @@ def require(condition: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def clean_snapshot(source: Path, config: dict) -> pd.DataFrame:
-    raw = pd.read_csv(source, usecols=CLEAN_COLUMNS, dtype={"video_id": str, "channel_id": str})
+def clean_snapshot(raw: pd.DataFrame, config: dict) -> pd.DataFrame:
     for column, pattern in (("video_id", VIDEO_ID), ("channel_id", CHANNEL_ID)):
         raw[column] = raw[column].str.strip()
         require(raw[column].str.fullmatch(pattern, na=False).all(), "ID video atau kanal tidak valid.")
@@ -66,7 +65,8 @@ def prepare(repo: Path, destination: Path, export_folder: Path | None = None) ->
     require(run["selected_before_test"] == MODEL_NAME and run["mode"] == "full", "Model pilihan atau mode berbeda.")
     require(config["feature_sets"]["snapshot"] == FEATURES, "Urutan fitur berbeda dari eksperimen.")
 
-    clean = clean_snapshot(source, config)
+    raw = pd.read_csv(source, usecols=CLEAN_COLUMNS, dtype={"video_id": str, "channel_id": str})
+    clean = clean_snapshot(raw, config)
     clean["log_views"] = np.log1p(clean["view_count"])
     clean["log_interactions"] = np.log1p(clean["like_count"] + clean["comment_count"])
     grouped = clean.groupby("channel_id")
@@ -87,6 +87,11 @@ def prepare(repo: Path, destination: Path, export_folder: Path | None = None) ->
     z_threshold = float(config["label_threshold"])
     clean["label"] = (clean["z_views"].gt(z_threshold) & clean["z_interactions"].gt(z_threshold)).astype(int)
     require((len(clean), len(channels), int(clean["label"].sum())) == (38929, 218, 712), "Jumlah data bersih berbeda.")
+    viral_by_channel = clean.groupby("channel_id")["label"].sum()
+    channels["viral_count"] = channels["channel_id"].map(viral_by_channel).astype(int)
+    membership = raw[["video_id", "channel_id"]].drop_duplicates(subset="video_id").copy()
+    membership["in_analysis"] = membership["video_id"].isin(clean["video_id"]).astype(int)
+    require((len(membership), int(membership["in_analysis"].sum())) == (38963, 38929), "Indeks dataset berbeda.")
 
     predictions = pd.read_csv(results / f"test_predictions_{MODEL_NAME}.csv")
     labeled_test = predictions.merge(clean, on=["video_id", "channel_id"], validate="one_to_one")
@@ -112,16 +117,18 @@ def prepare(repo: Path, destination: Path, export_folder: Path | None = None) ->
     test = test.sort_values("title", key=lambda series: series.str.casefold())
     channels = channels.sort_values("channel_title", key=lambda series: series.str.casefold())
 
+    require(summary.read_bytes() == (results / "test_results.csv").read_bytes(), "Ringkasan metrik berbeda dari eksperimen.")
     destination.mkdir(parents=True, exist_ok=True)
     test.to_csv(destination / "test_videos.csv", index=False)
     channels.to_csv(destination / "channel_baselines.csv", index=False)
-    require(summary.read_bytes() == (results / "test_results.csv").read_bytes(), "Ringkasan metrik berbeda dari eksperimen.")
+    membership.to_csv(destination / "video_membership.csv", index=False)
     shutil.copyfile(summary, destination / "test_results.csv")
     (destination / "manifest.json").write_text(json.dumps({
         "source_sha256": source_sha,
         "snapshot_date": SNAPSHOT_DATE,
         "model_name": MODEL_NAME,
         "feature_names": FEATURES,
+        "source_videos": len(membership),
         "analysis_videos": len(clean),
         "analysis_channels": len(channels),
         "test_videos": len(test),

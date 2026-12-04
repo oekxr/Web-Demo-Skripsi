@@ -2,8 +2,8 @@
 
 Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada penelitian video YouTube bergenre *brainrot* dan horor anak.
 
-- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Pilih judul atau nama kanal, lalu bandingkan prediksi dengan label penelitian.
-- **Link YouTube** menerima URL video publik dari salah satu kanal penelitian. Metadata diambil saat tautan diperiksa. Model memberikan probabilitas dan kelas, dan aplikasi menampilkan status berdasarkan patokan historis kanal 19 Juni 2026.
+- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Pilih filter label **Semua**, **Viral**, atau **Tidak viral**. Cari judul atau kanal, tinjau 12 fitur metadata, lalu pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian.
+- **Link YouTube** menerima URL video publik dari salah satu kanal penelitian. **Tinjau Metadata** mengambil data YouTube terbaru, menampilkan 12 fitur dan patokan historis kanal pada 19 Juni 2026, serta memberi tahu jika video sudah tercatat di dataset. Jika video termasuk data uji, **Buka di Video Uji** membuka rekaman eksperimennya. **Lihat Prediksi** menjalankan model dan mengukur status video terhadap patokan historis.
 - **Kanal Penelitian** memuat 218 kanal dan jumlah video analisisnya. Daftar ditampilkan 10 kanal per halaman, dengan tautan ke setiap kanal.
 - **Hasil Eksperimen** menyajikan hasil sembilan skenario yang membandingkan XGBoost, Random Forest, dan Linear SVM.
 
@@ -15,7 +15,8 @@ Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada pe
 | demo_core.py | Pengolahan 12 fitur, YouTube Data API, inferensi, dan aturan label historis. |
 | models/RandomForest__snapshot__original.joblib | Model Random Forest tanpa resampling, kalibrator, fitur, dan ambang hasil eksperimen penelitian. |
 | data/test_videos.csv | Video pada bagian uji, fitur, label, dan hasil prediksi eksperimen. |
-| data/channel_baselines.csv | Nama kanal, jumlah video, serta rata-rata dan simpangan baku pada skala logaritma. |
+| data/channel_baselines.csv | Nama kanal, jumlah video sampel dan viral, serta rata-rata dan simpangan baku penayangan dan interaksi pada skala logaritma. |
+| data/video_membership.csv | Indeks ID seluruh video awal dan penanda apakah video masuk data analisis. |
 | data/test_results.csv | Hasil evaluasi yang diambil dari keluaran notebook. |
 | data/manifest.json | Identitas dataset, versi pustaka, jumlah data, serta ambang label dan prediksi. |
 | prepare_data.py | Menyiapkan kembali berkas data web dari repositori lampiran dan rekap asli. |
@@ -24,7 +25,7 @@ Data runtime dibuat dari dataset penelitian yang disediakan. Ambang keputusan di
 
 ## Deploy gratis ke Streamlit Community Cloud
 
-1. Unggah berkas proyek ini ke satu repositori GitHub. Sertakan berkas model di folder models dan empat berkas ringkas di folder data.
+1. Unggah berkas proyek ini ke satu repositori GitHub. Sertakan berkas model di folder models dan kelima berkas di folder data.
 2. Di Streamlit Community Cloud, pilih **Create app**, lalu pilih repositori, branch, dan **app.py** sebagai berkas utama.
 3. Di **Advanced settings**, pilih **Python 3.13**, sesuai versi utama eksperimen.
 4. Buka kolom **Secrets** dan isi pengaturan berikut dengan key dari proyek Google Cloud yang sudah mengaktifkan **YouTube Data API v3**.
@@ -33,7 +34,7 @@ Data runtime dibuat dari dataset penelitian yang disediakan. Ambang keputusan di
    YOUTUBE_API_KEY = "ISI_DENGAN_API_KEY_YOUTUBE"
    ~~~
 
-5. Pilih **Deploy**. Uji satu video dari **Video Uji**, satu video dari **Link YouTube**, dan tombol **Berikutnya** pada daftar kanal setelah tautan aplikasi aktif.
+5. Pilih **Deploy**. Coba filter **Viral** dan **Tidak viral** di **Video Uji**, lalu pilih **Pakai tautan dari data uji** di **Link YouTube** untuk memeriksa kedua tahap dan catatan dataset.
 
 Streamlit menyimpan key di pengaturan privat aplikasi. Simpan Secret.txt secara terpisah dari repositori. Mode Video Uji tetap dapat dipakai ketika YouTube API belum dikonfigurasi. Jika artefak model belum terbaca, mode ini menampilkan keluaran eksperimen tersimpan dengan keterangan sumbernya.
 
@@ -51,7 +52,7 @@ Pengaturan key untuk pemeriksaan di laptop dapat disimpan di **.streamlit/secret
 
 ## Membuat ulang data aplikasi
 
-Perintah ini membaca dataset dan hasil dari repositori lampiran penelitian, lalu menghasilkan empat berkas ringkas di folder data.
+Perintah ini membaca dataset dan hasil dari repositori lampiran penelitian, lalu menghasilkan lima berkas di folder data.
 
 ~~~powershell
 python prepare_data.py --source "C:\lokasi\lampiran-klasifikasi-viralitas-youtube"
