@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from random import choice
 from html import escape
 from pathlib import Path
 
@@ -19,7 +20,8 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 MODEL_PATH = ROOT / "models" / MODEL_FILE
 PAGE_SIZE = 10
-VIDEO_PICKER_LIMIT = 40
+VIDEO_PICKER_PAGE_SIZE = 96
+TEST_LABEL_FILTERS = ("Viral", "Tidak viral")
 TEST_LINK_EXAMPLE_ID = "GCQi1KaQxUY"
 CLASS_NAMES = {0: "Tidak viral", 1: "Viral"}
 MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
@@ -259,21 +261,55 @@ def prediction_panel(
 
 
 def reset_test_selection() -> None:
-    st.session_state["test_label"] = st.session_state["test_filter"]
+    st.session_state["test_picker_page"] = 0
     st.session_state["test_picker_reset"] = st.session_state.get("test_picker_reset", 0) + 1
     st.session_state.pop("selected_test", None)
     st.session_state.pop("test_result", None)
 
 
-def handle_video_choice() -> None:
-    event = st.session_state[PICKER_KEY].get("choice")
-    if not isinstance(event, dict) or not isinstance(event.get("value"), str):
+def change_test_filter(videos: pd.DataFrame) -> None:
+    value = st.session_state["test_filter"]
+    previous = st.session_state.get("selected_test")
+    reset_test_selection()
+    if value != "Acak":
+        st.session_state["test_label"] = value
         return
-    if event.get("type") == "search":
-        st.session_state["test_query"] = event["value"].strip()[:200]
+
+    st.session_state["test_filter"] = None
+    st.session_state["test_label"] = None
+    st.session_state["test_query"] = ""
+    if videos.empty:
+        return
+    excluded_titles = {st.session_state.get("last_random_title")}
+    if previous in videos.index:
+        excluded_titles.add(videos.at[previous, "title"])
+    candidates = videos.index[~videos["title"].isin(excluded_titles)]
+    selected = choice(candidates if len(candidates) else videos.index)
+    st.session_state["selected_test"] = selected
+    st.session_state["last_random_title"] = videos.at[selected, "title"]
+
+
+def handle_video_choice() -> None:
+    event = (st.session_state.get(PICKER_KEY) or {}).get("choice")
+    if not isinstance(event, dict):
+        return
+    action, value = event.get("type"), event.get("value")
+    if action == "page":
+        if (
+            type(value) is int and value >= 0
+            and event.get("query") == st.session_state.get("test_query", "")
+            and event.get("reset") == st.session_state.get("test_picker_reset", 0)
+        ):
+            st.session_state["test_picker_page"] = value
+        return
+    if not isinstance(value, str):
+        return
+    if action == "search":
+        st.session_state["test_query"] = value.strip()[:200]
+        st.session_state["test_picker_page"] = 0
         st.session_state.pop("selected_test", None)
-    elif event.get("type") == "select":
-        st.session_state["selected_test"] = event["value"]
+    elif action == "select":
+        st.session_state["selected_test"] = value
     else:
         return
     st.session_state.pop("test_result", None)
@@ -281,31 +317,35 @@ def handle_video_choice() -> None:
 
 def open_test_video(video_id: str) -> None:
     st.session_state["demo_mode"] = "Video Uji"
-    st.session_state["test_filter"] = "Semua"
+    st.session_state["test_filter"] = None
+    st.session_state["test_label"] = None
     reset_test_selection()
     st.session_state["test_query"] = ""
     st.session_state["selected_test"] = video_id
 
 
 def show_test_input(videos: pd.DataFrame, manifest: dict) -> pd.Series | None:
-    st.session_state.setdefault("test_filter", st.session_state.get("test_label", "Semua"))
+    saved_filter = st.session_state.get("test_filter", st.session_state.get("test_label"))
+    st.session_state["test_filter"] = saved_filter if saved_filter in TEST_LABEL_FILTERS else None
     selected_filter = st.segmented_control(
-        "Label penelitian", ["Semua", "Viral", "Tidak viral"], key="test_filter",
-        required=True, on_change=reset_test_selection, width="stretch",
+        "Label penelitian", ["Acak", *TEST_LABEL_FILTERS], key="test_filter",
+        on_change=change_test_filter, args=(videos,), width="stretch",
     )
-    filtered = videos if selected_filter == "Semua" else videos.loc[videos["label"].eq(int(selected_filter == "Viral"))]
+    filtered = videos
+    if selected_filter in TEST_LABEL_FILTERS:
+        filtered = filtered.loc[filtered["label"].eq(int(selected_filter == "Viral"))]
     query = st.session_state.get("test_query", "")
     if query:
         filtered = filtered.loc[filtered["picker_label"].str.contains(query, case=False, regex=False)]
     selected = st.session_state.get("selected_test")
     if selected not in filtered.index:
         selected = None
-    choices = filtered.index[:VIDEO_PICKER_LIMIT].tolist()
-    if selected is not None and selected not in choices:
-        choices = [selected, *choices[:-1]]
-    count = f"{id_number(len(filtered))} video cocok" if choices else "Tidak ada video yang cocok."
-    if len(filtered) > len(choices):
-        count += f" · Menampilkan {len(choices)} hasil"
+    total = len(filtered)
+    last_page = max(0, (total - 1) // VIDEO_PICKER_PAGE_SIZE)
+    page = min(st.session_state.get("test_picker_page", 0), last_page)
+    start = page * VIDEO_PICKER_PAGE_SIZE
+    choices = filtered.iloc[start:start + VIDEO_PICKER_PAGE_SIZE]
+    count = f"{id_number(total)} video cocok" if total else "Tidak ada video yang cocok."
     names = filtered["picker_label"]
     show_video_picker(
         key=PICKER_KEY, on_choice_change=handle_video_choice,
@@ -313,9 +353,12 @@ def show_test_input(videos: pd.DataFrame, manifest: dict) -> pd.Series | None:
             "query": query,
             "selectedId": selected,
             "selectedLabel": names[selected] if selected is not None else None,
+            "total": total,
+            "page": page,
+            "pageSize": VIDEO_PICKER_PAGE_SIZE,
             "options": [
-                [video_id, filtered.at[video_id, "title"], filtered.at[video_id, "channel_title"]]
-                for video_id in choices
+                [row.video_id, row.title, row.channel_title]
+                for row in choices.itertuples()
             ],
             "status": count,
             "reset": st.session_state.get("test_picker_reset", 0),

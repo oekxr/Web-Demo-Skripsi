@@ -18,6 +18,7 @@
     --lab-numeric: "JetBrains Mono", ui-monospace, monospace;
 }
 .stApp { background: var(--lab-canvas); }
+[data-testid="stMain"] { scrollbar-gutter: stable; }
 .stMainBlockContainer { max-width: 80rem; padding: 4.5rem 2rem 2rem; }
 .stMainBlockContainer h3 {
     font: 700 1.0625rem / 1.35 var(--lab-heading);

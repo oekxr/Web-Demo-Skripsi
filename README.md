@@ -2,7 +2,7 @@
 
 Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada penelitian video YouTube bergenre *brainrot* dan horor anak.
 
-- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Pilih filter label **Semua**, **Viral**, atau **Tidak viral**. Ketik judul, kanal, atau ID pada kolom **Video dari dataset**, lalu pilih salah satu dari hingga 40 saran. Tinjau 12 fitur metadata dan pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian.
+- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Gunakan **Acak** untuk mengisi pilihan video atau saring hasil dengan label **Viral** dan **Tidak viral**. Ketik judul, kanal, atau ID pada kolom **Video dari dataset**, atau gulir untuk melihat semua hasil. Tinjau 12 fitur metadata dan pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian.
 - **Link YouTube** menerima URL video publik dari salah satu kanal penelitian. **Tinjau Metadata** mengambil data YouTube terbaru, menampilkan 12 fitur dan patokan historis kanal pada 19 Juni 2026, serta memberi tahu jika video sudah tercatat di dataset. Jika video termasuk data uji, **Buka di Video Uji** membuka rekaman eksperimennya. **Lihat Prediksi** menjalankan model dan mengukur status video terhadap patokan historis.
 - **Kanal Penelitian** memuat 218 kanal dan jumlah video analisisnya. Daftar ditampilkan 10 kanal per halaman, dengan tautan ke setiap kanal.
 
