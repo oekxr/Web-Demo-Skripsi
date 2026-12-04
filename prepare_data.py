@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import average_precision_score, confusion_matrix, precision_recall_curve, roc_auc_score, roc_curve
 
 from demo_core import CHANNEL_ID, FEATURES, MODEL_NAME, SNAPSHOT_DATE, VIDEO_ID, feature_frame
 
@@ -50,6 +51,38 @@ def clean_snapshot(raw: pd.DataFrame, config: dict) -> pd.DataFrame:
         & clean["view_count"].gt(0)
     )
     return clean.loc[eligible].reset_index(drop=True)
+
+
+def export_evaluation(results: Path, test: pd.DataFrame, output: Path) -> None:
+    stored_metrics = pd.read_csv(results / "test_results.csv")
+    permutation = pd.read_csv(results / "block_permutation_summary.csv")
+    reference = test.set_index("video_id")["label"]
+    details = {}
+    for scenario in stored_metrics.itertuples():
+        scores = pd.read_csv(results / f"test_predictions_{scenario.name}.csv").set_index("video_id", verify_integrity=True)
+        require(
+            len(scores) == len(reference) and scores["y"].eq(reference.reindex(scores.index)).all(),
+            f"Label data uji berbeda pada {scenario.name}.",
+        )
+        actual, probability = scores["y"], scores["probability"]
+        predicted = probability.ge(scenario.threshold)
+        require(
+            np.array_equal(predicted, scores["prediction"].astype(bool))
+            and confusion_matrix(actual, predicted, labels=[0, 1]).ravel().tolist()
+            == [scenario.tn, scenario.fp, scenario.fn, scenario.tp]
+            and np.isclose(average_precision_score(actual, probability), scenario.average_precision)
+            and np.isclose(roc_auc_score(actual, probability), scenario.roc_auc),
+            f"Evaluasi tidak cocok dengan prediksi tersimpan pada {scenario.name}.",
+        )
+        precision, recall, _ = precision_recall_curve(actual, probability, drop_intermediate=True)
+        fpr, tpr, _ = roc_curve(actual, probability)
+        effects = permutation.loc[permutation["name"].eq(scenario.name), ["block", "permutation", "mean"]]
+        details[scenario.name] = {
+            "pr": np.column_stack((recall[::-1], precision[::-1])).round(6).tolist(),
+            "roc": np.column_stack((fpr, tpr)).round(6).tolist(),
+            "permutation": effects.to_dict(orient="records"),
+        }
+    output.write_text(json.dumps(details, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def prepare(repo: Path, destination: Path, export_folder: Path | None = None) -> None:
@@ -123,6 +156,7 @@ def prepare(repo: Path, destination: Path, export_folder: Path | None = None) ->
     channels.to_csv(destination / "channel_baselines.csv", index=False)
     membership.to_csv(destination / "video_membership.csv", index=False)
     shutil.copyfile(summary, destination / "test_results.csv")
+    export_evaluation(results, test, destination / "evaluation_details.json")
     (destination / "manifest.json").write_text(json.dumps({
         "source_sha256": source_sha,
         "snapshot_date": SNAPSHOT_DATE,
