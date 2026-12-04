@@ -1,0 +1,36 @@
+{
+  "source_sha256": "a8ce478d27b368fc67629e2552325aabbdf62f9187c003bde139de1030e193c2",
+  "snapshot_date": "19 Juni 2026",
+  "model_name": "RandomForest__snapshot__original",
+  "feature_names": [
+    "duration_seconds",
+    "video_age_days",
+    "title_length",
+    "description_length",
+    "tag_count",
+    "channel_subscriber_count",
+    "channel_total_views",
+    "channel_video_count",
+    "has_description",
+    "has_tags",
+    "publish_month",
+    "publish_dayofweek"
+  ],
+  "analysis_videos": 38929,
+  "analysis_channels": 218,
+  "test_videos": 7639,
+  "test_channels": 44,
+  "test_positives": 149,
+  "decision_threshold": 0.022795214313966184,
+  "label_threshold": 2.0,
+  "reference_date": "2026-01-01T00:00:00Z",
+  "versions": {
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "imbalanced-learn": "0.13.0",
+    "xgboost": "2.1.4",
+    "scipy": "1.15.2",
+    "joblib": "1.6.0"
+  }
+}
