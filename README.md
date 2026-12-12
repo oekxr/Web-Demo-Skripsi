@@ -10,7 +10,9 @@ Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada pe
 
 | Berkas | Kegunaan |
 | --- | --- |
-| app.py | Tampilan Streamlit, pemilih video, hasil, dan daftar kanal. |
+| app.py | Entry point Streamlit, alur Video Uji dan Link YouTube, serta daftar kanal. |
+| demo_panels.py | Tampilan metadata, hasil, dan ringkasan evaluasi model. |
+| live_metadata.py | Cache dan pembatasan tinjauan YouTube API. |
 | video_picker.py | Kolom gabungan untuk mencari dan memilih video uji. |
 | styles.css | Tata letak dan gaya visual demo. |
 | static/fonts/ | Font WOFF2 dan lisensi DM Sans, Plus Jakarta Sans, serta JetBrains Mono dari Google Fonts. |
@@ -24,7 +26,7 @@ Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada pe
 | data/manifest.json | Identitas dataset, versi pustaka, jumlah data, serta ambang label dan prediksi. |
 | prepare_data.py | Menyiapkan kembali berkas data web dari repositori lampiran dan rekap asli. |
 
-Data runtime dibuat dari dataset penelitian yang disediakan. Ambang keputusan dikunci dari eksperimen semula. Aplikasi memeriksa ulang probabilitas pada contoh data uji saat pertama kali memuat model.
+Data runtime dibuat dari dataset penelitian yang disediakan. Ambang keputusan dikunci dari eksperimen semula. Aplikasi memeriksa checksum artefak sebelum membacanya dengan Joblib, lalu mencocokkan probabilitas contoh data uji. Tes regresi mencocokkan seluruh 7.639 prediksi.
 
 ## Deploy gratis ke Streamlit Community Cloud
 
@@ -53,6 +55,21 @@ python -m venv .venv
 
 Pengaturan key untuk pemeriksaan di laptop dapat disimpan di **.streamlit/secrets.toml** dengan format yang sama dengan kolom Secrets. Berkas itu dikecualikan oleh .gitignore.
 
+### Menjalankan tes
+
+~~~powershell
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip check
+~~~
+
+Tes memeriksa prediksi dan metrik eksperimen, checksum model, cache, anggaran permintaan, serta alur Streamlit dengan respons API tiruan. Untuk verifikasi deployment dengan API asli, buka **Link YouTube**, pilih **Contoh dari data uji**, lalu pastikan tampilan menunjukkan waktu pengambilan metadata dan prediksi.
+
+### Kuota YouTube
+
+Tinjauan baru untuk satu video dari kanal penelitian memakai paling banyak dua panggilan API. Metadata disimpan di memori selama 60 detik. Pada satu proses aplikasi, tinjauan yang belum tersedia di cache dibatasi 20 per menit dan 3.000 per 24 jam berjalan. Anggaran proses dimulai ulang ketika aplikasi restart. Kuota proyek Google Cloud tetap berlaku. Gunakan API key yang dibatasi ke YouTube Data API v3.
+
+Sebelum publikasi, verifikasi asal snapshot dan izin publikasinya, termasuk ketentuan penggunaan dan retensi jika data berasal dari YouTube Data API. [Kebijakan YouTube API](https://developers.google.com/youtube/terms/developer-policies)
+
 ## Membuat ulang data aplikasi
 
 Perintah ini membaca dataset dan hasil dari repositori lampiran penelitian, lalu menghasilkan enam berkas di folder data.
@@ -67,6 +84,6 @@ Jika dataset dan test_results.csv disediakan dalam folder terpisah, gunakan tamb
 
 Prediksi model memakai metadata video dan kanal. Status historis membandingkan penayangan serta jumlah suka dan komentar saat diperiksa dengan patokan dari sampel video kanal pada 19 Juni 2026. Hasil untuk video terbaru bersifat eksploratif.
 
-Di tab **Link YouTube**, **Umur saat diperiksa** menunjukkan selisih antara waktu publikasi dan waktu metadata diambil dari API. **Umur untuk model** menggunakan definisi eksperimen, yaitu selisih hari penuh ke acuan 1 Januari 2026 UTC dengan nilai minimum satu hari. Keduanya ditampilkan terpisah agar umur aktual dapat dibaca sambil mempertahankan perilaku model penelitian.
+Di tab **Link YouTube**, **Umur saat diperiksa** menunjukkan selisih antara waktu publikasi dan waktu metadata diambil dari API. **Umur untuk model** menggunakan definisi eksperimen, yaitu selisih hari penuh ke acuan 1 Januari 2026 UTC dengan nilai minimum satu hari. Keduanya ditampilkan terpisah. Semua video yang terbit sejak 1 Januari 2026 memakai umur model satu hari. Panel hasil menampilkan presisi, recall, Average Precision, dan prevalensi dari evaluasi asli.
 
 [Repositori lampiran penelitian](https://github.com/oekxr/lampiran-klasifikasi-viralitas-youtube) · [Panduan deploy Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)

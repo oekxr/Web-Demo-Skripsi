@@ -1,0 +1,44 @@
+"""Akses YouTube dengan cache terbatas dan anggaran permintaan satu proses."""
+
+from collections import deque
+from threading import Lock
+from time import monotonic
+
+import streamlit as st
+
+from demo_core import DemoError, fetch_video
+
+
+CACHE_TTL = 60
+REVIEWS_PER_MINUTE = 20
+REVIEWS_PER_DAY = 3000
+DAY_SECONDS = 24 * 60 * 60
+
+
+class ReviewBudget:
+    def __init__(self) -> None:
+        self._requests: deque[float] = deque()
+        self._lock = Lock()
+
+    def reserve(self) -> None:
+        with self._lock:
+            now = monotonic()
+            while self._requests and now - self._requests[0] >= DAY_SECONDS:
+                self._requests.popleft()
+            if len(self._requests) >= REVIEWS_PER_DAY:
+                raise DemoError("Batas tinjauan demo tercapai. Gunakan Video Uji atau coba lagi besok.")
+            if len(self._requests) >= REVIEWS_PER_MINUTE:
+                if now - self._requests[-REVIEWS_PER_MINUTE] < 60:
+                    raise DemoError("Terlalu banyak tinjauan saat ini. Coba lagi dalam satu menit.")
+            self._requests.append(now)
+
+
+@st.cache_resource(show_spinner=False)
+def review_budget() -> ReviewBudget:
+    return ReviewBudget()
+
+
+@st.cache_data(ttl=CACHE_TTL, max_entries=128, show_spinner=False)
+def review_video(video_id: str, api_key: str, research_channels: frozenset[str]) -> dict:
+    review_budget().reserve()
+    return fetch_video(video_id, api_key, research_channels)

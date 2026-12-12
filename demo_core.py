@@ -4,6 +4,8 @@ import json
 import math
 import re
 from datetime import datetime, timezone
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -17,6 +19,7 @@ FEATURE_DATE = pd.Timestamp("2026-01-01T00:00:00Z")
 SNAPSHOT_DATE = "19 Juni 2026"
 MODEL_NAME = "RandomForest__snapshot__original"
 MODEL_FILE = MODEL_NAME + ".joblib"
+MODEL_SHA256 = "0fb46dfc884df04a10207c2c3e7932eaa34db5856b629b7226f44ba49d679df7"
 CHANNEL_STATS = ["channel_subscriber_count", "channel_total_views", "channel_video_count"]
 FEATURES = [
     "duration_seconds", "video_age_days", "title_length", "description_length",
@@ -106,10 +109,14 @@ def api_item(endpoint: str, query: dict, api_key: str) -> dict:
         raise DemoError("YouTube API sedang bermasalah. Coba lagi sebentar.") from None
     except (URLError, TimeoutError, ValueError):
         raise DemoError("Metadata YouTube belum bisa diambil. Periksa koneksi lalu coba lagi.") from None
+    if not isinstance(data, dict) or not isinstance(data.get("items", []), list):
+        raise DemoError("Respons YouTube tidak bisa dibaca. Coba lagi sebentar.")
     items = data.get("items", [])
     if not items:
         noun = "Video" if endpoint == "videos" else "Kanal"
         raise DemoError(noun + " tidak ditemukan atau metadata publiknya tidak tersedia.")
+    if not isinstance(items[0], dict):
+        raise DemoError("Respons YouTube tidak bisa dibaca. Coba lagi sebentar.")
     return items[0]
 
 
@@ -121,9 +128,8 @@ def count_value(stats: dict, field: str) -> int | None:
     return count if count >= 0 else None
 
 
-def fetch_video(link: str, api_key: str, research_channels: set[str]) -> dict:
-    """Ambil metadata sekarang. Alamat tujuan selalu YouTube Data API."""
-    video_id = video_id_from_link(link)
+def fetch_video(video_id: str, api_key: str, research_channels: frozenset[str]) -> dict:
+    """Ambil metadata video dari YouTube Data API berdasarkan ID yang sudah tervalidasi."""
     video = api_item("videos", {
         "id": video_id,
         "part": "snippet,contentDetails,statistics",
@@ -191,7 +197,10 @@ def load_verified_model(path: Path, manifest: dict, test: pd.DataFrame):
     """Hanya baca artefak lokal dari eksperimen yang dimiliki peneliti."""
     import joblib
 
-    bundle = joblib.load(path)
+    payload = path.read_bytes()
+    if sha256(payload).hexdigest() != MODEL_SHA256:
+        raise ValueError("Checksum artefak model berbeda.")
+    bundle = joblib.load(BytesIO(payload))
     if list(bundle["features"]) != FEATURES:
         raise ValueError("Urutan fitur model berbeda.")
     threshold = float(manifest["decision_threshold"])

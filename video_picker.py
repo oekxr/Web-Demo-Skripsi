@@ -4,6 +4,7 @@ import streamlit as st
 
 
 PICKER_KEY = "test_video_search"
+QUERY_LIMIT = 200
 
 _HTML = """
 <label for="video-query">Video dari dataset</label>
@@ -11,7 +12,7 @@ _HTML = """
     <span class="picker-search" aria-hidden="true"></span>
     <input id="video-query" type="text" role="combobox" aria-autocomplete="list"
            aria-controls="video-options" aria-expanded="false" autocomplete="off"
-           maxlength="200" placeholder="Cari judul, kanal, atau ID video">
+           placeholder="Cari judul, kanal, atau ID video">
     <button type="button" class="picker-clear" aria-label="Hapus pencarian" hidden>×</button>
 </div>
 <div class="picker-menu" hidden>
@@ -67,6 +68,7 @@ const rowHeight = 64;
 
 export default function ({parentElement, data, setTriggerValue}) {
     const input = parentElement.querySelector("input");
+    input.maxLength = data.queryLimit;
     const clear = parentElement.querySelector(".picker-clear");
     const menu = parentElement.querySelector(".picker-menu");
     const list = parentElement.querySelector("ul");
@@ -88,8 +90,12 @@ export default function ({parentElement, data, setTriggerValue}) {
     state.pages.set(data.page, data.options);
     if (state.pendingPage === data.page) state.pendingPage = null;
 
+    function queryValue() {
+        return Array.from(input.value.trim()).slice(0, data.queryLimit).join("");
+    }
+
     function render() {
-        const ready = input.value.trim() === data.query || input.value === data.selectedLabel;
+        const ready = queryValue() === data.query || input.value === data.selectedLabel;
         menu.hidden = !(ready && state.open && data.total > 0);
         input.setAttribute("aria-expanded", String(!menu.hidden));
         clear.hidden = !input.value;
@@ -170,7 +176,7 @@ export default function ({parentElement, data, setTriggerValue}) {
 
     function search() {
         clearTimeout(state.timer);
-        const query = input.value.trim();
+        const query = queryValue();
         if (query === state.lastQuery && !data.selectedLabel) return;
         state.lastQuery = query;
         setTriggerValue("choice", {type: "search", value: query});
