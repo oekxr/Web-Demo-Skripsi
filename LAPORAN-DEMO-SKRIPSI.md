@@ -20,7 +20,7 @@
 1. Pilih **Video Uji**.
 2. Cari judul, nama kanal, atau ID di kolom **Video dari dataset**. Hasil bisa digulir. Angka di bawah kolom menunjukkan jumlah video yang cocok dengan pencarian dan filter.
 3. Pilih satu hasil. Kamu juga bisa pakai tombol panah dan **Enter**. Tombol **×** menghapus isi pencarian.
-4. Perhatikan identitas video dan 12 fitur yang tampil.
+4. Perhatikan identitas video. Buka **Lihat 12 fitur model** untuk melihat input model.
 5. Klik **Lihat Prediksi**, lalu bandingkan **Prediksi model** dengan **Label Penelitian**.
 
 | Kontrol | Artinya |
@@ -40,7 +40,7 @@ Kalimat untuk dosen:
 
 1. Pilih **Link YouTube**. Tempel tautan video publik dari kanal penelitian. Format umum seperti `youtube.com/watch?v=...`, Shorts, dan `youtu.be/...` bisa dipakai.
 2. Klik **Tinjau Metadata**. Aplikasi mengambil data video dan kanal melalui YouTube Data API. Tombol **Contoh dari data uji** mengisi tautan contoh dan langsung menjalankan tahap tinjauan.
-3. Baca 12 fitur, **Umur saat diperiksa**, dan waktu metadata diambil. Waktu pengambilan tampil dalam WIB.
+3. Baca **Umur saat diperiksa** dan buka **Lihat 12 fitur model** untuk melihat input serta waktu pengambilan. Waktu pengambilan tampil dalam WIB.
 4. Klik **Lihat Prediksi**. Aplikasi memakai metadata yang sudah ditinjau. Panel menampilkan **Prediksi model** dan **Status terhadap Patokan Historis** jika data untuk menghitungnya tersedia.
 
 | Pesan atau kontrol | Artinya |
@@ -145,7 +145,7 @@ Evaluasi asli memakai **7.639 video**. Hanya **149 video** berlabel viral, atau 
 
 ## 8. Urutan demo saat presentasi
 
-Mulai dengan **Video Uji** karena rekaman dan hasil eksperimennya tersedia tanpa YouTube API. Pakai **Acak** bila filter masih menyala, lalu cari ID berikut satu per satu dan klik **Lihat Prediksi** setelah memilih hasil.
+Mulai dengan **Video Uji** karena rekaman dan hasil eksperimennya tersedia tanpa YouTube API. Buka **Contoh untuk sidang** dan klik contoh yang ingin dibahas. Untuk video lain, pilih dari daftar dan klik **Lihat Prediksi**.
 
 | ID video | Label penelitian | Prediksi model | Skor yang tampil | Yang bisa diterangkan |
 | --- | --- | --- | ---: | --- |

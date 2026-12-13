@@ -12,6 +12,7 @@ from demo_core import DemoError, fetch_video
 CACHE_TTL = 60
 REVIEWS_PER_MINUTE = 20
 REVIEWS_PER_DAY = 3000
+SESSION_VIDEOS_PER_MINUTE = 6
 DAY_SECONDS = 24 * 60 * 60
 
 
@@ -31,6 +32,18 @@ class ReviewBudget:
                 if now - self._requests[-REVIEWS_PER_MINUTE] < 60:
                     raise DemoError("Terlalu banyak tinjauan saat ini. Coba lagi dalam satu menit.")
             self._requests.append(now)
+
+
+def reserve_session_review(video_id: str) -> None:
+    now = monotonic()
+    recent = {key: timestamp for key, timestamp in st.session_state.get("recent_live_videos", {}).items()
+              if now - timestamp < 60}
+    if video_id in recent:
+        return
+    if len(recent) >= SESSION_VIDEOS_PER_MINUTE:
+        raise DemoError("Batas sesi tercapai. Coba lagi dalam satu menit atau gunakan Video Uji.")
+    recent[video_id] = now
+    st.session_state["recent_live_videos"] = recent
 
 
 @st.cache_resource(show_spinner=False)

@@ -216,6 +216,7 @@ export default function ({parentElement, data, setTriggerValue}) {
         render();
     };
     input.onkeydown = event => {
+        if (event.isComposing) return;
         if (event.key === "Escape") {
             state.open = false;
             state.active = -1;

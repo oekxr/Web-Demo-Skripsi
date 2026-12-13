@@ -93,8 +93,7 @@ def show_metadata(record: dict | pd.Series, features: pd.Series, source: str) ->
         )
         group_markup.append(f'<section class="lab-feature-group"><h4>{escape(title)}</h4><dl>{rows}</dl></section>')
     video_header(record)
-    with st.container(gap="xsmall"):
-        st.markdown("**12 Fitur Model**")
+    with st.expander("Lihat 12 fitur model"):
         st.caption(source)
         st.html('<div class="lab-feature-grid">' + "".join(group_markup) + "</div>")
         st.caption("Umur untuk model memakai acuan 1 Januari 2026 UTC dengan nilai minimum satu hari.")
@@ -130,7 +129,6 @@ def status_badge(label: int | None) -> str:
 
 def show_model_evaluation(result: dict | None) -> None:
     if result is None:
-        st.caption("Ringkasan evaluasi model belum tersedia.")
         return
 
     predicted_viral = int(result["tp"] + result["fp"])
@@ -144,11 +142,24 @@ def show_model_evaluation(result: dict | None) -> None:
         f"Average Precision {decimal(result['average_precision'])}, "
         f"dan prevalensi viral {decimal(prevalence * 100, 2)}%."
     )
+    with st.expander("Rincian evaluasi data uji 2020–2025"):
+        st.html(f"""
+            <div class="lab-table"><table>
+                <caption>Prediksi dibandingkan dengan label penelitian</caption>
+                <thead><tr><th scope="col">Label penelitian</th><th scope="col">Prediksi tidak viral</th>
+                <th scope="col">Prediksi viral</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Tidak viral</th><td>{id_number(int(result["tn"]))}</td><td>{id_number(int(result["fp"]))}</td></tr>
+                    <tr><th scope="row">Viral</th><td>{id_number(int(result["fn"]))}</td><td>{id_number(int(result["tp"]))}</td></tr>
+                </tbody>
+            </table></div>
+        """)
 
 
 def prediction_panel(
     probability: float | None = None, prediction: int | None = None, label: int | None = None,
     threshold: float = 0, label_title: str = "", prediction_source: str = "", reference_source: str = "", *, evaluation: dict | None = None,
+    exploratory: bool = False,
 ) -> None:
     heading = (
         '<h2>Hasil Klasifikasi</h2>'
@@ -160,6 +171,10 @@ def prediction_panel(
             '<p class="lab-note lab-empty">Tinjau metadata video, lalu pilih Lihat Prediksi.</p></section>'
         )
         return
+    context = (
+        '<p class="lab-live-context"><strong>Eksploratif</strong> · Kinerja model pada video terbaru belum diukur.</p>'
+        if exploratory else ""
+    )
     gauge = ""
     if probability is not None:
         scale = next((limit for limit in (0.10, 0.20, 0.50) if max(probability, threshold) <= limit), 1.0)
@@ -195,15 +210,14 @@ def prediction_panel(
     st.html(f"""
         <section class="lab-scorecard" aria-label="Hasil klasifikasi" aria-live="polite">
             {heading}
-            <div class="lab-line lab-score-line">
-                <div><p class="lab-note">Probabilitas kelas viral</p><p class="lab-score">{score}</p></div>
-                <div class="lab-prediction"><p class="lab-note">Prediksi model</p>{status_badge(prediction)}</div>
+            {context}
+            <div class="lab-result-pair">
+                <div><p class="lab-note">Prediksi Model</p>{status_badge(prediction)}</div>
+                <div><p class="lab-note">{escape(label_title)}</p>{status_badge(label)}</div>
             </div>
+            <p class="lab-note">{escape(reference_source)}</p>
+            <div class="lab-score-line"><p class="lab-note">Probabilitas kelas viral</p><p class="lab-score">{score}</p></div>
             {gauge}
-            <div class="lab-line lab-reference">
-                <div><strong>{escape(label_title)}</strong><p class="lab-note">{escape(reference_source)}</p></div>
-                {status_badge(label)}
-            </div>
             <p class="lab-feedback{tone}"><span class="lab-symbol" aria-hidden="true">{symbol}</span>{feedback}</p>
             <p class="lab-note">{escape(prediction_source)}</p>
         </section>

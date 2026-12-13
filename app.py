@@ -1,4 +1,3 @@
-import json
 import logging
 import os
 from random import choice
@@ -10,14 +9,15 @@ import streamlit as st
 from streamlit.errors import StreamlitSecretNotFoundError
 
 from demo_core import (
-    FEATURES, FEATURE_DATE, MODEL_FILE, MODEL_NAME, SNAPSHOT_DATE, DemoError, channel_link,
+    FEATURE_DATE, MODEL_FILE, SNAPSHOT_DATE, DemoError, channel_link,
     feature_frame, historical_label, load_verified_model, predict_probabilities,
     video_id_from_link,
 )
+from demo_data import read_channel_data, read_manifest, read_model_evaluation, read_test_videos
 from demo_panels import (
     date_text, id_number, prediction_panel, show_channel_history, show_label_scores, show_metadata,
 )
-from live_metadata import review_video
+from live_metadata import reserve_session_review, review_video
 from video_picker import PICKER_KEY, QUERY_LIMIT, show_video_picker
 
 ROOT = Path(__file__).resolve().parent
@@ -27,30 +27,23 @@ PAGE_SIZE = 10
 VIDEO_PICKER_PAGE_SIZE = 96
 TEST_LABEL_FILTERS = ("Viral", "Tidak viral")
 TEST_LINK_EXAMPLE_ID = "GCQi1KaQxUY"
+DEFENSE_EXAMPLES = (
+    ("Prediksi benar", TEST_LINK_EXAMPLE_ID),
+    ("Positif keliru", "Ivufd7WnNUk"),
+    ("Negatif keliru", "Ra1-jNpYxIU"),
+)
 LOG = logging.getLogger(__name__)
 
 st.set_page_config(page_title="Klasifikasi Viralitas Video YouTube", layout="wide")
 st.html(ROOT / "styles.css")
+# Streamlit serves an English document shell. This script is a fixed literal.
+st.html('<script>document.documentElement.lang = "id";</script>', unsafe_allow_javascript=True)
 
 
-@st.cache_data(show_spinner=False)
-def read_videos() -> pd.DataFrame:
-    videos = pd.read_csv(DATA / "test_videos.csv", keep_default_na=False, dtype={"title": str, "channel_title": str})
-    # Nama judul yang kebetulan berupa "NA" tetap ditampilkan. Kolom fitur kosong dibaca sebagai NaN.
-    videos[FEATURES] = videos[FEATURES].apply(pd.to_numeric, errors="coerce")
-    videos = videos.set_index("video_id", drop=False)
-    videos["picker_label"] = videos["title"] + " · " + videos["channel_title"] + " · " + videos["video_id"]
-    return videos
-
-
-@st.cache_data(show_spinner=False)
-def read_channel_data(source_count: int, analysis_count: int) -> tuple[pd.DataFrame, pd.DataFrame]:
-    channels = pd.read_csv(DATA / "channel_baselines.csv", keep_default_na=False, dtype={"channel_title": str})
-    channels = channels.set_index("channel_id", drop=False)
-    membership = pd.read_csv(DATA / "video_membership.csv").set_index("video_id", verify_integrity=True)
-    if len(membership) != source_count or int(membership["in_analysis"].sum()) != analysis_count:
-        raise ValueError("Indeks dataset berbeda dari manifest.")
-    return channels, membership
+load_manifest = st.cache_data(show_spinner=False)(read_manifest)
+load_videos = st.cache_data(show_spinner=False)(read_test_videos)
+load_channels = st.cache_data(show_spinner=False)(read_channel_data)
+load_evaluation = st.cache_data(show_spinner=False)(read_model_evaluation)
 
 
 @st.cache_resource(show_spinner=False)
@@ -77,21 +70,10 @@ def youtube_key() -> str:
     if key:
         return key
     try:
-        return str(st.secrets.get("YOUTUBE_API_KEY", "")).strip()
+        secret = st.secrets.get("YOUTUBE_API_KEY", "")
+        return secret.strip() if isinstance(secret, str) else ""
     except (FileNotFoundError, StreamlitSecretNotFoundError):
         return ""
-
-
-@st.cache_data(show_spinner=False)
-def read_model_evaluation() -> dict | None:
-    columns = ["name", "tn", "fp", "fn", "tp", "precision", "recall", "average_precision"]
-    try:
-        metrics = pd.read_csv(DATA / "test_results.csv", usecols=columns)
-        result = metrics.set_index("name", verify_integrity=True).loc[MODEL_NAME]
-    except (OSError, ValueError, KeyError):
-        return None
-    counts = result[["tn", "fp", "fn", "tp"]]
-    return result.to_dict() if result.notna().all() and counts.sum() > 0 else None
 
 
 def reset_test_selection() -> None:
@@ -155,7 +137,17 @@ def open_test_video(video_id: str) -> None:
     st.session_state["selected_test"] = video_id
 
 
+def select_defense_example(video_id: str) -> None:
+    open_test_video(video_id)
+    st.session_state["predict_example"] = video_id
+
+
 def show_test_input(videos: pd.DataFrame, manifest: dict) -> pd.Series | None:
+    with st.expander("Contoh untuk sidang", key="defense_examples"):
+        with st.container(horizontal=True, gap="xsmall"):
+            for label, video_id in DEFENSE_EXAMPLES:
+                st.button(label, key="example_" + video_id, disabled=video_id not in videos.index,
+                          on_click=select_defense_example, args=(video_id,))
     selected_filter = st.segmented_control(
         "Label penelitian", ["Acak", *TEST_LABEL_FILTERS], key="test_filter",
         on_change=change_test_filter, args=(videos,), width="stretch",
@@ -198,7 +190,9 @@ def show_test_input(videos: pd.DataFrame, manifest: dict) -> pd.Series | None:
         return None
     row = videos.loc[selected]
     show_metadata(row, row, "Rekaman penelitian · " + SNAPSHOT_DATE)
-    if st.button("Lihat Prediksi", key="test_predict", type="primary", width="stretch"):
+    predict = st.button("Lihat Prediksi", key="test_predict", type="primary", width="stretch")
+    example = st.session_state.pop("predict_example", None)
+    if predict or example == selected:
         model = load_demo_model(videos, manifest)
         if model is not None:
             probability = float(predict_probabilities(model, videos.loc[[selected]])[0])
@@ -211,14 +205,14 @@ def show_test_input(videos: pd.DataFrame, manifest: dict) -> pd.Series | None:
     return row
 
 
-def show_test_result(row: pd.Series | None, threshold: float, label_threshold: float) -> None:
+def show_test_result(row: pd.Series | None, threshold: float, label_threshold: float, evaluation: dict | None) -> None:
     saved = st.session_state.get("test_result")
     if row is None or not saved or saved[0] != row["video_id"]:
         prediction_panel()
         return
     _, probability, prediction, source = saved
     prediction_panel(probability, prediction, int(row["label"]), threshold, "Label Penelitian", source,
-                     "Hasil pelabelan dalam dataset uji", evaluation=read_model_evaluation())
+                     "Hasil pelabelan dalam dataset uji", evaluation=evaluation)
     show_label_scores("Dasar Label Penelitian", row["z_views"], row["z_interactions"], label_threshold)
 
 def move_page(amount: int, pages: int) -> None:
@@ -268,6 +262,7 @@ def review_live_link(link: str, key: str, research_channels: frozenset[str]) -> 
     try:
         review["video_id"] = video_id_from_link(link)
         if key:
+            reserve_session_review(review["video_id"])
             with st.spinner("Mengambil metadata video dan kanal…"):
                 review["video"] = review_video(review["video_id"], key, research_channels)
     except DemoError as exc:
@@ -321,6 +316,7 @@ def show_live_input(
     archived_channel = show_membership(video_id, videos, membership) if video_id else None
     if "error" in review:
         st.error(review["error"])
+        st.caption("Video Uji tetap bisa digunakan tanpa koneksi YouTube.")
     channel_id = video["channel_id"] if video else archived_channel
     baseline = channels.loc[channel_id] if channel_id in channels.index else None
     if video is not None:
@@ -330,10 +326,7 @@ def show_live_input(
         if video["missing_channel_stats"]:
             st.caption("Statistik kanal yang tidak diberikan YouTube diisi nol mengikuti prosedur pengumpulan.")
         if pd.Timestamp(video["published_at"]) >= FEATURE_DATE:
-            st.caption(
-                "Untuk video yang terbit sejak 1 Januari 2026, umur yang masuk ke model "
-                "selalu 1 hari, berapa pun umur aktualnya. Prediksi bersifat eksploratif."
-            )
+            st.caption("Untuk video yang terbit sejak 1 Januari 2026, model memakai umur 1 hari.")
         if baseline is not None and st.button("Lihat Prediksi", key="live_predict", type="primary", width="stretch"):
             model = load_demo_model(videos, manifest)
             probability = float(predict_probabilities(model, features)[0]) if model is not None else None
@@ -342,7 +335,7 @@ def show_live_input(
     return video, baseline
 
 
-def show_live_result(video: dict | None, baseline: pd.Series | None, threshold: float, label_threshold: float) -> None:
+def show_live_result(video: dict | None, baseline: pd.Series | None, threshold: float, label_threshold: float, evaluation: dict | None) -> None:
     saved = st.session_state.get("live_result") if video is not None else None
     if saved is None:
         prediction_panel()
@@ -353,12 +346,8 @@ def show_live_result(video: dict | None, baseline: pd.Series | None, threshold: 
         prediction_panel(
             probability, prediction, label, threshold, "Status terhadap Patokan Historis",
             "Metadata YouTube saat diperiksa.", "Statistik terkini dibandingkan dengan patokan kanal",
-            evaluation=read_model_evaluation(),
+            evaluation=evaluation, exploratory=True,
         )
-        if pd.Timestamp(video["published_at"]) >= FEATURE_DATE:
-            st.caption(
-                "Prediksi ini memakai umur model 1 hari. Acuan model adalah 1 Januari 2026."
-            )
         if benchmark is not None:
             show_label_scores("Nilai terhadap Patokan Kanal", benchmark["views"], benchmark["interactions"], label_threshold)
     if baseline is not None:
@@ -376,6 +365,7 @@ def show_demo(videos: pd.DataFrame, manifest: dict) -> None:
     """)
     threshold = float(manifest["decision_threshold"])
     label_threshold = float(manifest["label_threshold"])
+    evaluation = load_evaluation(DATA, manifest)
     st.session_state.setdefault("demo_mode", "Video Uji")
     # Save the filter across reruns where its widget is not displayed.
     st.session_state["test_filter"] = st.session_state.get("test_filter")
@@ -391,24 +381,24 @@ def show_demo(videos: pd.DataFrame, manifest: dict) -> None:
                 row = show_test_input(videos, manifest)
             else:
                 try:
-                    channels, membership = read_channel_data(manifest["source_videos"], manifest["analysis_videos"])
-                except (FileNotFoundError, ValueError):
+                    channels, membership = load_channels(DATA, manifest, videos["channel_id"])
+                except (OSError, ValueError, TypeError):
                     st.error("Data kanal belum lengkap atau belum bisa dibaca.")
                     st.stop()
                 record, baseline = show_live_input(videos, channels, membership, manifest)
         with result_panel:
             if mode == "Video Uji":
-                show_test_result(row, threshold, label_threshold)
+                show_test_result(row, threshold, label_threshold, evaluation)
             else:
-                show_live_result(record, baseline, threshold, label_threshold)
+                show_live_result(record, baseline, threshold, label_threshold, evaluation)
     if mode == "Link YouTube":
         show_channel_table(channels)
 
 
 try:
-    manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
-    videos = read_videos()
-except (FileNotFoundError, ValueError):
+    manifest = load_manifest(DATA)
+    videos = load_videos(DATA, manifest)
+except (OSError, ValueError, TypeError):
     st.error("Data demo belum lengkap atau belum bisa dibaca.")
     st.stop()
 

@@ -9,7 +9,7 @@ from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import numpy as np
 import pandas as pd
@@ -88,8 +88,8 @@ def channel_link(channel_id: str) -> str:
     return "https://www.youtube.com/channel/" + channel_id
 
 
-def duration_seconds(value: str) -> float:
-    match = DURATION.fullmatch(value)
+def duration_seconds(value: object) -> float:
+    match = DURATION.fullmatch(value) if isinstance(value, str) else None
     if match:
         units = {key: float(amount or 0) for key, amount in match.groupdict().items()}
         seconds = units["days"] * 86400 + units["hours"] * 3600 + units["minutes"] * 60 + units["seconds"]
@@ -99,9 +99,10 @@ def duration_seconds(value: str) -> float:
 
 
 def api_item(endpoint: str, query: dict, api_key: str) -> dict:
-    url = "https://www.googleapis.com/youtube/v3/" + endpoint + "?" + urlencode({**query, "key": api_key})
+    url = "https://www.googleapis.com/youtube/v3/" + endpoint + "?" + urlencode(query)
+    request = Request(url, headers={"X-Goog-Api-Key": api_key})
     try:
-        with urlopen(url, timeout=12) as response:
+        with urlopen(request, timeout=12) as response:
             data = json.load(response)
     except HTTPError as exc:
         if exc.code in {400, 401, 403, 429}:
@@ -128,6 +129,11 @@ def count_value(stats: dict, field: str) -> int | None:
     return count if count >= 0 else None
 
 
+def text_value(values: dict, field: str, fallback: str = "") -> str:
+    value = values.get(field)
+    return value if isinstance(value, str) and value else fallback
+
+
 def fetch_video(video_id: str, api_key: str, research_channels: frozenset[str]) -> dict:
     """Ambil metadata video dari YouTube Data API berdasarkan ID yang sudah tervalidasi."""
     video = api_item("videos", {
@@ -136,13 +142,19 @@ def fetch_video(video_id: str, api_key: str, research_channels: frozenset[str]) 
         "fields": "items(id,snippet(channelId,channelTitle,title,description,tags,publishedAt),"
                   "contentDetails(duration),statistics(viewCount,likeCount,commentCount))",
     }, api_key)
-    snippet = video.get("snippet", {})
-    channel_id = snippet.get("channelId", "")
-    if channel_id not in research_channels:
+    snippet = video.get("snippet")
+    if not isinstance(snippet, dict):
+        raise DemoError("Informasi dasar video belum tersedia. Coba video lain.")
+    channel_id = snippet.get("channelId")
+    if not isinstance(channel_id, str) or channel_id not in research_channels:
         raise DemoError("Video ini berasal dari kanal di luar daftar penelitian. Pilih video dari salah satu kanal di tabel.")
-    seconds = duration_seconds(video.get("contentDetails", {}).get("duration", ""))
+    details = video.get("contentDetails")
+    seconds = duration_seconds(details.get("duration") if isinstance(details, dict) else None)
     try:
-        published = pd.to_datetime(snippet["publishedAt"], utc=True)
+        published_at = snippet["publishedAt"]
+        if not isinstance(published_at, str):
+            raise TypeError("Tanggal harus berupa teks.")
+        published = pd.to_datetime(published_at, utc=True)
     except (KeyError, TypeError, ValueError):
         raise DemoError("Tanggal unggah video tidak tersedia.") from None
     if pd.isna(published):
@@ -153,14 +165,19 @@ def fetch_video(video_id: str, api_key: str, research_channels: frozenset[str]) 
     }, api_key)
     current_channel = channel.get("statistics", {})
     values = [count_value(current_channel, field) for field in ("subscriberCount", "viewCount", "videoCount")]
-    video_stats = video.get("statistics", {})
+    video_stats = video.get("statistics")
+    if not isinstance(video_stats, dict):
+        video_stats = {}
+    tags = snippet.get("tags")
+    if not isinstance(tags, list):
+        tags = []
     return {
         "video_id": video_id,
         "channel_id": channel_id,
-        "title": snippet.get("title") or "Video tanpa judul",
-        "channel_title": snippet.get("channelTitle") or "Kanal penelitian",
-        "description": snippet.get("description") or "",
-        "tags": "|".join(snippet.get("tags") or []),
+        "title": text_value(snippet, "title", "Video tanpa judul"),
+        "channel_title": text_value(snippet, "channelTitle", "Kanal penelitian"),
+        "description": text_value(snippet, "description"),
+        "tags": "|".join(tag for tag in tags if isinstance(tag, str)),
         "published_at": published.isoformat(),
         "duration_seconds": seconds,
         **dict(zip(CHANNEL_STATS, (value if value is not None else 0 for value in values))),

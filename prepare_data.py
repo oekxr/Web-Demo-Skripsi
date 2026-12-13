@@ -5,6 +5,7 @@ import hashlib
 import json
 import shutil
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
@@ -151,28 +152,34 @@ def prepare(repo: Path, destination: Path, export_folder: Path | None = None) ->
     channels = channels.sort_values("channel_title", key=lambda series: series.str.casefold())
 
     require(summary.read_bytes() == (results / "test_results.csv").read_bytes(), "Ringkasan metrik berbeda dari eksperimen.")
-    destination.mkdir(parents=True, exist_ok=True)
-    test.to_csv(destination / "test_videos.csv", index=False)
-    channels.to_csv(destination / "channel_baselines.csv", index=False)
-    membership.to_csv(destination / "video_membership.csv", index=False)
-    shutil.copyfile(summary, destination / "test_results.csv")
-    export_evaluation(results, test, destination / "evaluation_details.json")
-    (destination / "manifest.json").write_text(json.dumps({
-        "source_sha256": source_sha,
-        "snapshot_date": SNAPSHOT_DATE,
-        "model_name": MODEL_NAME,
-        "feature_names": FEATURES,
-        "source_videos": len(membership),
-        "analysis_videos": len(clean),
-        "analysis_channels": len(channels),
-        "test_videos": len(test),
-        "test_channels": test["channel_id"].nunique(),
-        "test_positives": int(test["label"].sum()),
-        "decision_threshold": threshold,
-        "label_threshold": z_threshold,
-        "reference_date": config["reference_date"],
-        "versions": config["versions"],
-    }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".export-", dir=destination.parent) as temp:
+        staged = Path(temp)
+        test.to_csv(staged / "test_videos.csv", index=False)
+        channels.to_csv(staged / "channel_baselines.csv", index=False)
+        membership.to_csv(staged / "video_membership.csv", index=False)
+        shutil.copyfile(summary, staged / "test_results.csv")
+        export_evaluation(results, test, staged / "evaluation_details.json")
+        (staged / "manifest.json").write_text(json.dumps({
+            "source_sha256": source_sha,
+            "snapshot_date": SNAPSHOT_DATE,
+            "model_name": MODEL_NAME,
+            "feature_names": FEATURES,
+            "source_videos": len(membership),
+            "analysis_videos": len(clean),
+            "analysis_channels": len(channels),
+            "test_videos": len(test),
+            "test_channels": test["channel_id"].nunique(),
+            "test_positives": int(test["label"].sum()),
+            "decision_threshold": threshold,
+            "label_threshold": z_threshold,
+            "reference_date": config["reference_date"],
+            "versions": config["versions"],
+        }, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        destination.mkdir(exist_ok=True)
+        # Publish the manifest after all files have been generated and verified.
+        for path in sorted(staged.iterdir(), key=lambda path: path.name == "manifest.json"):
+            path.replace(destination / path.name)
     print(f"Disiapkan {len(test):,} video uji dan {len(channels)} patokan kanal dari {len(clean):,} video bersih.")
 
 
