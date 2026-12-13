@@ -2,7 +2,7 @@
 
 ## Penjelasan 30 detik untuk dosen
 
-> Web ini mendemonstrasikan hasil penelitian saya tentang viralitas relatif pada video YouTube bergenre brainrot dan horor anak. Saya punya dua cara mencoba. **Video Uji** memakai rekaman dari eksperimen dan membandingkan prediksi dengan label penelitian. **Link YouTube** memakai metadata yang diambil dari YouTube dan membandingkan prediksi dengan kondisi video terhadap patokan lama kanalnya. Modelnya Random Forest. Setelah memilih video, saya bisa menunjukkan data yang masuk ke model, alasan label pembanding, dan contoh ketika model meleset.
+> Web ini mendemonstrasikan hasil penelitian saya tentang viralitas relatif pada video YouTube bergenre brainrot dan horor anak. Saya punya dua cara mencoba. **Video Uji** memakai rekaman dari eksperimen dan membandingkan prediksi dengan label penelitian. **Tautan YouTube** memakai metadata yang diambil dari YouTube dan membandingkan prediksi dengan kondisi video terhadap patokan lama kanalnya. Modelnya Random Forest. Setelah memilih video, saya bisa menunjukkan data yang masuk ke model, alasan label pembanding, dan contoh ketika model meleset.
 
 ## 1. Peta halaman
 
@@ -11,14 +11,14 @@
 | **Klasifikasi Viralitas Video YouTube** | Judul dan topik penelitian. Kata *klasifikasi* berarti menentukan salah satu dari dua kelas, yaitu **Viral** atau **Tidak viral**. |
 | **Masukan Video** | Memilih sumber video dan melihat metadata sebelum menjalankan model. |
 | **Video Uji** | Memakai 7.639 rekaman video dari 44 kanal pada bagian uji penelitian. Fitur dan label pembanding mengikuti rekaman eksperimen. |
-| **Link YouTube** | Memakai tautan video publik dari salah satu kanal penelitian. Mode ini bisa menerima video baru yang belum ada di dataset. |
+| **Tautan YouTube** | Memakai tautan video publik dari salah satu kanal penelitian. Mode ini bisa menerima video baru yang belum ada di dataset. |
 | **Hasil Klasifikasi** | Menampilkan skor model, keputusan model, label atau status pembanding, dan hasil perbandingannya. Sebelum prediksi dijalankan, panel menampilkan petunjuk. |
-| **Daftar Kanal Penelitian** | Muncul di mode **Link YouTube**. Daftar ini membantu menemukan kanal yang bisa dipakai untuk mencoba mode tersebut. |
+| **Daftar Kanal Penelitian** | Muncul di mode **Tautan YouTube**. Daftar ini membantu menemukan kanal yang bisa dipakai untuk mencoba mode tersebut. |
 
 ## 2. Cara memakai Video Uji
 
 1. Pilih **Video Uji**.
-2. Cari judul, nama kanal, atau ID di kolom **Video dari dataset**. Hasil bisa digulir. Angka di bawah kolom menunjukkan jumlah video yang cocok dengan pencarian dan filter.
+2. Cari judul, nama kanal, atau ID di kolom **Pilih video uji**. Hasil bisa digulir. Angka di bawah kolom menunjukkan jumlah video yang cocok dengan pencarian dan filter.
 3. Pilih satu hasil. Kamu juga bisa pakai tombol panah dan **Enter**. Tombol **×** menghapus isi pencarian.
 4. Perhatikan identitas video. Buka **Lihat 12 fitur model** untuk melihat input model.
 5. Klik **Lihat Prediksi**, lalu bandingkan **Prediksi model** dengan **Label Penelitian**.
@@ -36,12 +36,12 @@ Kalimat untuk dosen:
 
 > Filter Viral mengambil video berdasarkan label yang sudah ada di dataset. Setelah itu model tetap membuat keputusan sendiri dari fitur videonya. Karena itu, filter Viral masih bisa menghasilkan prediksi Tidak viral.
 
-## 3. Cara memakai Link YouTube
+## 3. Cara memakai Tautan YouTube
 
-1. Pilih **Link YouTube**. Tempel tautan video publik dari kanal penelitian. Format umum seperti `youtube.com/watch?v=...`, Shorts, dan `youtu.be/...` bisa dipakai.
+1. Pilih **Tautan YouTube**. Tempel tautan video publik dari kanal penelitian. Format umum seperti `youtube.com/watch?v=...`, Shorts, dan `youtu.be/...` bisa dipakai.
 2. Klik **Tinjau Metadata**. Aplikasi mengambil data video dan kanal melalui YouTube Data API. Tombol **Contoh dari data uji** mengisi tautan contoh dan langsung menjalankan tahap tinjauan.
-3. Baca **Umur saat diperiksa** dan buka **Lihat 12 fitur model** untuk melihat input serta waktu pengambilan. Waktu pengambilan tampil dalam WIB.
-4. Klik **Lihat Prediksi**. Aplikasi memakai metadata yang sudah ditinjau. Panel menampilkan **Prediksi model** dan **Status terhadap Patokan Historis** jika data untuk menghitungnya tersedia.
+3. Baca **Usia saat diperiksa** dan buka **Lihat 12 fitur model** untuk melihat input serta waktu pengambilan. Waktu pengambilan tampil dalam WIB.
+4. Klik **Lihat Prediksi**. Aplikasi memakai metadata yang sudah ditinjau. Panel menampilkan **Prediksi model** dan **Status terhadap Acuan Kanal** jika data untuk menghitungnya tersedia.
 
 | Pesan atau kontrol | Artinya |
 | --- | --- |
@@ -56,14 +56,14 @@ Kalimat untuk dosen:
 
 ### Mengapa satu video bisa memberi hasil berbeda di kedua mode?
 
-> ID videonya sama, tetapi datanya diambil pada waktu berbeda. Video Uji memakai fitur yang disimpan saat eksperimen. Link YouTube memakai nilai yang diberikan API saat diperiksa. Contohnya, jumlah pelanggan dan total penayangan kanal bisa berubah. Perbedaan input itu bisa mengubah skor model.
+> ID videonya sama, tetapi datanya diambil pada waktu berbeda. Video Uji memakai fitur yang disimpan saat eksperimen. Tautan YouTube memakai nilai yang diberikan API saat diperiksa. Contohnya, jumlah pelanggan dan total penayangan kanal bisa berubah. Perbedaan input itu bisa mengubah skor model.
 
 Untuk perbandingan di mode live, penayangan dan interaksi terkini juga bisa berubah. Patokan kanal tetap berasal dari snapshot penelitian.
 
 ### Apa bedanya dua umur ini?
 
-- **Umur saat diperiksa** adalah waktu sejak video diunggah sampai metadata diambil dari API. Contohnya, video yang diunggah 10 hari sebelum diperiksa memiliki umur aktual sekitar 10 hari.
-- **Umur untuk model** adalah jumlah hari penuh dari tanggal unggah ke **1 Januari 2026, 00.00 UTC**, dengan minimum satu hari. Jika video terbit pada atau sesudah acuan itu, angka yang masuk ke model tetap **1 hari**. Model masih bisa menghitung skor, tetapi hasil video terbaru bersifat eksploratif karena cara menghitung umur mengikuti eksperimen lama.
+- **Usia saat diperiksa** adalah waktu sejak video diunggah sampai metadata diambil dari API. Contohnya, video yang diunggah 10 hari sebelum diperiksa memiliki umur aktual sekitar 10 hari.
+- **Usia video pada model** adalah jumlah hari penuh dari tanggal unggah ke **1 Januari 2026, 00.00 UTC**, dengan minimum satu hari. Jika video terbit pada atau sesudah acuan itu, angka yang masuk ke model tetap **1 hari**. Model masih bisa menghitung skor, tetapi hasil video terbaru bersifat eksploratif karena cara menghitung umur mengikuti eksperimen lama.
 
 ## 4. Arti setiap fitur yang masuk ke model
 
@@ -77,7 +77,7 @@ Metadata adalah keterangan yang melekat pada video dan kanal. Model memakai angk
 | Video | **Jumlah tag** | Jumlah tag yang terisi pada metadata video. |
 | Video | **Ada deskripsi** | Ya jika deskripsi berisi teks. Model menerima 1 untuk ya dan 0 untuk tidak. |
 | Video | **Ada tag** | Ya jika metadata tag terisi. Model menerima 1 untuk ya dan 0 untuk tidak. |
-| Waktu publikasi | **Umur untuk model** | Hari penuh menuju tanggal acuan eksperimen, dengan minimum satu hari. |
+| Waktu publikasi | **Usia video pada model** | Hari penuh menuju tanggal acuan eksperimen, dengan minimum satu hari. |
 | Waktu publikasi | **Bulan unggah** | Bulan video dipublikasikan, seperti Januari atau Desember. |
 | Waktu publikasi | **Hari unggah** | Hari dalam minggu saat video dipublikasikan, seperti Senin atau Minggu. |
 | Kanal | **Pelanggan** | Jumlah pelanggan kanal pada sumber metadata yang dipakai. |
@@ -97,10 +97,10 @@ Nama video, nama kanal, tanggal lengkap, dan ID membantu mengenali video yang di
 | **Batang dan tanda ambang** | Panjang batang menunjukkan skor di skala yang dipilih. Tanda tegak menunjukkan ambang. Ujung kanan bisa 10%, 20%, 50%, atau 100% agar skor rendah tetap terlihat. Skala visual bisa berubah, sedangkan ambang keputusannya tetap. |
 | **Prediksi model** | Jawaban Random Forest setelah skor dibandingkan dengan ambang. |
 | **Label Penelitian** | Hasil aturan pelabelan pada rekaman Video Uji. |
-| **Status terhadap Patokan Historis** | Di mode Link YouTube, hasil aturan ketika statistik video terkini dibandingkan dengan patokan historis kanalnya. |
+| **Status terhadap Acuan Kanal** | Di mode Tautan YouTube, hasil aturan ketika statistik video terkini dibandingkan dengan patokan historis kanalnya. |
 | **Prediksi sesuai dengan label pembanding** | Model dan pembanding memberi kelas yang sama untuk video ini. |
-| **Positif keliru** | Pada Video Uji, model menyebut Viral sementara label penelitian menyebut Tidak viral. Istilah lainnya *false positive*. |
-| **Negatif keliru** | Pada Video Uji, model menyebut Tidak viral sementara label penelitian menyebut Viral. Istilah lainnya *false negative*. |
+| **Positif palsu** | Pada Video Uji, model menyebut Viral sementara label penelitian menyebut Tidak viral. Istilah lainnya *false positive*. |
+| **Negatif palsu** | Pada Video Uji, model menyebut Tidak viral sementara label penelitian menyebut Viral. Istilah lainnya *false negative*. |
 
 Kalimat untuk dosen:
 
@@ -117,11 +117,11 @@ Di sini **viral berarti jauh di atas kebiasaan kanalnya sendiri**. Video dari ka
 
 Contoh sederhana. Jika z-score penayangan **2,30** dan interaksi **2,69**, keduanya melewati 2,0, sehingga labelnya **Viral**. Jika penayangannya **2,30** dan interaksi **1,90**, labelnya **Tidak viral**.
 
-Di Video Uji, angka itu tampil di **Dasar Label Penelitian**. Di Link YouTube, angka yang bisa dihitung tampil di **Nilai terhadap Patokan Kanal**.
+Di Video Uji, angka itu tampil di **Dasar Label Penelitian**. Di Tautan YouTube, angka yang bisa dihitung tampil di **Nilai terhadap Acuan Kanal**.
 
-### Cara membaca Patokan Historis Kanal dan Daftar Kanal
+### Cara membaca Acuan Historis Kanal dan Daftar Kanal
 
-- **Patokan Historis Kanal** menampilkan nama kanal, tanggal snapshot **19 Juni 2026**, jumlah video sampel, dan berapa video sampel yang mendapat label viral. Tabelnya memuat rata-rata dan simpangan baku dari **ln(1 + penayangan)** serta **ln(1 + suka + komentar)**. Angka di tabel sudah dalam skala log.
+- **Acuan Historis Kanal** menampilkan nama kanal, tanggal snapshot **19 Juni 2026**, jumlah video sampel, dan berapa video sampel yang mendapat label viral. Tabelnya memuat rata-rata dan simpangan baku dari **ln(1 + penayangan)** serta **ln(1 + suka + komentar)**. Angka di tabel sudah dalam skala log.
 - **Daftar 218 Kanal Penelitian** menampilkan nomor urut, nama kanal, jumlah video yang masuk analisis untuk kanal itu, dan tombol **Buka Kanal**. **Sebelumnya** dan **Berikutnya** berpindah kelompok 10 kanal. **Kanal 11–20 dari 218 · Halaman 2 dari 22** berarti sedang melihat urutan kanal di halaman kedua.
 - **Dua ambang yang sering tertukar**. Angka **2,0** adalah ambang z-score untuk membuat label pembanding. Angka **2,2795%** adalah ambang probabilitas untuk keputusan model.
 
@@ -145,7 +145,7 @@ Evaluasi asli memakai **7.639 video**. Hanya **149 video** berlabel viral, atau 
 
 ## 8. Urutan demo saat presentasi
 
-Mulai dengan **Video Uji** karena rekaman dan hasil eksperimennya tersedia tanpa YouTube API. Buka **Contoh untuk sidang** dan klik contoh yang ingin dibahas. Untuk video lain, pilih dari daftar dan klik **Lihat Prediksi**.
+Mulai dengan **Video Uji** karena rekaman dan hasil eksperimennya tersedia tanpa YouTube API. Buka **Contoh klasifikasi** dan klik contoh yang ingin dibahas. Untuk video lain, pilih dari daftar dan klik **Lihat Prediksi**.
 
 | ID video | Label penelitian | Prediksi model | Skor yang tampil | Yang bisa diterangkan |
 | --- | --- | --- | ---: | --- |
@@ -153,7 +153,7 @@ Mulai dengan **Video Uji** karena rekaman dan hasil eksperimennya tersedia tanpa
 | `Ra1-jNpYxIU` | Viral | Tidak viral | 2,058% | Kedua z-score melewati 2,0, tetapi skor model di bawah ambang. Ini negatif keliru. |
 | `Ivufd7WnNUk` | Tidak viral | Viral | 2,324% | Skor model melewati ambang, tetapi aturan label penelitian tidak terpenuhi. Ini positif keliru. |
 
-Setelah itu, buka **Link YouTube**, klik **Contoh dari data uji**, tunjukkan metadata dan patokan kanal, lalu jalankan prediksi. Jika API terkendala, lanjutkan penjelasan dengan tiga contoh di **Video Uji**. Ketiga skor di atas berasal dari rekaman eksperimen.
+Setelah itu, buka **Tautan YouTube**, klik **Contoh dari data uji**, tunjukkan metadata dan patokan kanal, lalu jalankan prediksi. Jika API terkendala, lanjutkan penjelasan dengan tiga contoh di **Video Uji**. Ketiga skor di atas berasal dari rekaman eksperimen.
 
 ## 9. Yang terjadi di balik layar
 

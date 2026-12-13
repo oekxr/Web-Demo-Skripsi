@@ -27,7 +27,7 @@ class ReviewBudget:
             while self._requests and now - self._requests[0] >= DAY_SECONDS:
                 self._requests.popleft()
             if len(self._requests) >= REVIEWS_PER_DAY:
-                raise DemoError("Batas tinjauan demo tercapai. Gunakan Video Uji atau coba lagi besok.")
+                raise DemoError("Batas harian peninjauan metadata tercapai. Gunakan Video Uji atau coba lagi besok.")
             if len(self._requests) >= REVIEWS_PER_MINUTE:
                 if now - self._requests[-REVIEWS_PER_MINUTE] < 60:
                     raise DemoError("Terlalu banyak tinjauan saat ini. Coba lagi dalam satu menit.")

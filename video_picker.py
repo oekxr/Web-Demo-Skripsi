@@ -7,7 +7,7 @@ PICKER_KEY = "test_video_search"
 QUERY_LIMIT = 200
 
 _HTML = """
-<label for="video-query">Video dari dataset</label>
+<label for="video-query">Pilih video uji</label>
 <div class="picker-field">
     <span class="picker-search" aria-hidden="true"></span>
     <input id="video-query" type="text" role="combobox" aria-autocomplete="list"
@@ -16,7 +16,7 @@ _HTML = """
     <button type="button" class="picker-clear" aria-label="Hapus pencarian" hidden>×</button>
 </div>
 <div class="picker-menu" hidden>
-    <ul id="video-options" role="listbox" aria-label="Video yang cocok"></ul>
+    <ul id="video-options" role="listbox" aria-label="Hasil pencarian video uji"></ul>
 </div>
 <p class="picker-status" role="status"></p>
 """

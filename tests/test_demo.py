@@ -199,10 +199,10 @@ class StreamlitFlowTests(unittest.TestCase):
             app.button(key="test_predict").click().run()
             self.assertTrue(any("2,53%" in str(caption.value) for caption in app.caption))
             app.get("segmented_control")[1].set_value("Viral").run()
-            app.get("segmented_control")[0].set_value("Link YouTube").run()
+            app.get("segmented_control")[0].set_value("Tautan YouTube").run()
             app.get("segmented_control")[0].set_value("Video Uji").run()
             self.assertEqual(app.get("segmented_control")[1].value, "Viral")
-            app.get("segmented_control")[0].set_value("Link YouTube").run()
+            app.get("segmented_control")[0].set_value("Tautan YouTube").run()
             app.text_input(key="live_link").set_value("https://example.com/invalid").run()
             app.button(key="review_link").click().run()
             self.assertTrue(app.error)
@@ -214,8 +214,9 @@ class StreamlitFlowTests(unittest.TestCase):
             self.assertEqual(app.get("segmented_control")[0].value, "Video Uji")
             self.assertFalse(app.exception)
 
-    def test_defense_examples_show_the_expected_label_comparisons(self):
+    def test_classification_examples_show_the_expected_label_comparisons(self):
         app = self.make_app().run()
+        self.assertEqual(app.expander[0].label, "Contoh klasifikasi")
         for video_id, label, prediction in ((EXAMPLE_ID, 1, 1), ("Ivufd7WnNUk", 0, 1), ("Ra1-jNpYxIU", 1, 0)):
             app.button(key="example_" + video_id).click().run()
             selected, _, computed, _ = app.session_state["test_result"]
@@ -247,7 +248,7 @@ class StreamlitFlowTests(unittest.TestCase):
             patch("demo_core.api_item", side_effect=[video, channel]) as api,
         ):
             app = self.make_app().run()
-            app.get("segmented_control")[0].set_value("Link YouTube").run()
+            app.get("segmented_control")[0].set_value("Tautan YouTube").run()
             next(b for b in app.button if b.label == "Contoh dari data uji").click().run()
             self.assertEqual([call.args[0] for call in api.call_args_list], ["videos", "channels"])
             app.button(key="review_link").click().run()
@@ -255,7 +256,7 @@ class StreamlitFlowTests(unittest.TestCase):
             self.assertEqual(api.call_count, 2)
             review = app.session_state["live_review"]["video"]
             self.assertEqual(feature_frame(pd.DataFrame([review])).iloc[0]["video_age_days"], 1)
-            self.assertTrue(any("model memakai umur 1 hari" in str(caption.value) for caption in app.caption))
+            self.assertTrue(any("model menetapkan usia video sebesar satu hari" in str(caption.value) for caption in app.caption))
             probability, benchmark = app.session_state["live_result"]
             self.assertGreater(probability, 0)
             self.assertIn(benchmark["label"], (0, 1))

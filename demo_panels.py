@@ -53,7 +53,7 @@ def video_header(record: dict | pd.Series) -> None:
     age_line = ""
     if "checked_at" in record:
         age = escape(age_at_check(record["published_at"], record["checked_at"]))
-        age_line = f"<p><strong>Umur saat diperiksa</strong> · {age}</p>"
+        age_line = f"<p><strong>Usia saat diperiksa</strong> · {age}</p>"
     st.html(f'<div class="lab-video"><h3>{title}</h3><p>{details}</p>{age_line}</div>')
 
 
@@ -75,12 +75,12 @@ def show_metadata(record: dict | pd.Series, features: pd.Series, source: str) ->
             ("Ada tag", "Ya" if features["has_tags"] else "Tidak"),
         ]),
         ("Waktu Publikasi", [
-            ("Umur untuk model", feature_value(features["video_age_days"], "hari")),
+            ("Usia video pada model", feature_value(features["video_age_days"], "hari")),
             ("Bulan unggah", MONTHS[int(features["publish_month"]) - 1]),
             ("Hari unggah", WEEKDAYS[int(features["publish_dayofweek"])]),
         ]),
         ("Kanal", [
-            ("Pelanggan", feature_value(features["channel_subscriber_count"])),
+            ("Jumlah subscriber", feature_value(features["channel_subscriber_count"])),
             ("Penayangan kanal", feature_value(features["channel_total_views"])),
             ("Jumlah video kanal", feature_value(features["channel_video_count"])),
         ]),
@@ -96,15 +96,15 @@ def show_metadata(record: dict | pd.Series, features: pd.Series, source: str) ->
     with st.expander("Lihat 12 fitur model"):
         st.caption(source)
         st.html('<div class="lab-feature-grid">' + "".join(group_markup) + "</div>")
-        st.caption("Umur untuk model memakai acuan 1 Januari 2026 UTC dengan nilai minimum satu hari.")
+        st.caption("Usia video dihitung terhadap 1 Januari 2026 UTC dalam hari penuh, dengan nilai minimum satu hari.")
 
 
 def show_channel_history(baseline: pd.Series) -> None:
     with st.container(gap="xsmall", key="lab_history"):
-        st.subheader("Patokan Historis Kanal")
+        st.subheader("Acuan Historis Kanal")
         st.text(str(baseline["channel_title"]).strip())
         st.caption(
-            f"{SNAPSHOT_DATE} · {id_number(int(baseline['video_count']))} video sampel · "
+            f"{SNAPSHOT_DATE} · {id_number(int(baseline['video_count']))} video dalam sampel · "
             f"{id_number(int(baseline['viral_count']))} berlabel viral"
         )
         rows = "".join(
@@ -139,13 +139,13 @@ def show_model_evaluation(result: dict | None) -> None:
         f"{id_number(predicted_viral)} prediksi viral sesuai dengan label penelitian. "
         f"Presisi {decimal(result['precision'] * 100, 2)}%, "
         f"recall {decimal(result['recall'] * 100, 2)}%, "
-        f"Average Precision {decimal(result['average_precision'])}, "
-        f"dan prevalensi viral {decimal(prevalence * 100, 2)}%."
+        f"Average Precision (AP) {decimal(result['average_precision'])}, "
+        f"dan proporsi video berlabel viral {decimal(prevalence * 100, 2)}%."
     )
     with st.expander("Rincian evaluasi data uji 2020–2025"):
         st.html(f"""
             <div class="lab-table"><table>
-                <caption>Prediksi dibandingkan dengan label penelitian</caption>
+                <caption>Matriks kebingungan pada data uji</caption>
                 <thead><tr><th scope="col">Label penelitian</th><th scope="col">Prediksi tidak viral</th>
                 <th scope="col">Prediksi viral</th></tr></thead>
                 <tbody>
@@ -163,16 +163,16 @@ def prediction_panel(
 ) -> None:
     heading = (
         '<h2>Hasil Klasifikasi</h2>'
-        '<p class="lab-note">Random Forest · tanpa resampling</p>'
+        '<p class="lab-note">Random Forest · tanpa penyeimbangan ulang kelas</p>'
     )
     if not label_title:
         st.html(
             f'<section class="lab-scorecard" aria-label="Hasil klasifikasi">{heading}'
-            '<p class="lab-note lab-empty">Tinjau metadata video, lalu pilih Lihat Prediksi.</p></section>'
+            '<p class="lab-note lab-empty">Tentukan sumber video dan pilih Lihat Prediksi.</p></section>'
         )
         return
     context = (
-        '<p class="lab-live-context"><strong>Eksploratif</strong> · Kinerja model pada video terbaru belum diukur.</p>'
+        '<p class="lab-live-context"><strong>Analisis eksploratif</strong> · Kinerja model pada video terbaru belum diukur.</p>'
         if exploratory else ""
     )
     gauge = ""
@@ -194,19 +194,19 @@ def prediction_panel(
     tone = " warning" if warning else ""
     symbol = "!" if warning else "·"
     if probability is None:
-        feedback = "Model untuk prediksi langsung belum tersedia."
+        feedback = "Model untuk prediksi dari metadata terkini belum tersedia."
     elif label is None:
-        feedback = "Status historis memerlukan penayangan, suka, dan komentar dari YouTube."
+        feedback = "Penentuan status terhadap acuan kanal memerlukan jumlah penayangan, suka, dan komentar."
     elif not warning:
-        feedback = "Prediksi sesuai dengan label pembanding."
+        feedback = "Prediksi sesuai dengan hasil pembanding."
         tone = " match"
         symbol = "✓"
-    elif label_title == "Label Penelitian" and prediction == 1:
-        feedback = "Positif keliru · Prediksi viral untuk video berlabel tidak viral."
-    elif label_title == "Label Penelitian":
-        feedback = "Negatif keliru · Prediksi tidak viral untuk video berlabel viral."
+    elif not exploratory and prediction == 1:
+        feedback = "Positif palsu · Model memprediksi viral pada video berlabel tidak viral."
+    elif not exploratory:
+        feedback = "Negatif palsu · Model memprediksi tidak viral pada video berlabel viral."
     else:
-        feedback = "Prediksi berbeda dari status terhadap patokan kanal saat diperiksa."
+        feedback = "Prediksi berbeda dari status terhadap acuan historis kanal saat diperiksa."
     st.html(f"""
         <section class="lab-scorecard" aria-label="Hasil klasifikasi" aria-live="polite">
             {heading}

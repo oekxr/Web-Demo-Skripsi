@@ -1,17 +1,17 @@
-# Demo Klasifikasi Viralitas Video YouTube
+# Klasifikasi Viralitas Video YouTube
 
-Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada penelitian video YouTube bergenre *brainrot* dan horor anak.
+Aplikasi Streamlit untuk menganalisis viralitas relatif pada video YouTube bergenre *brainrot* dan horor anak.
 
-- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Gunakan **Acak** untuk mengisi pilihan video atau saring hasil dengan label **Viral** dan **Tidak viral**. Ketik judul, kanal, atau ID pada kolom **Video dari dataset**, atau gulir untuk melihat semua hasil. Pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian. Buka **Lihat 12 fitur model** untuk memeriksa input. Menu **Contoh untuk sidang** langsung memperlihatkan hasil benar, positif keliru, dan negatif keliru.
-- **Link YouTube** menerima URL video publik dari salah satu kanal penelitian. **Tinjau Metadata** mengambil data YouTube terbaru, menampilkan 12 fitur dan patokan historis kanal pada 19 Juni 2026, serta memberi tahu jika video sudah tercatat di dataset. Jika video termasuk data uji, **Buka di Video Uji** membuka rekaman eksperimennya. **Lihat Prediksi** menjalankan model dan mengukur status video terhadap patokan historis.
+- **Video Uji** menyediakan 7.639 video dari 44 kanal uji. Gunakan **Acak** untuk mengisi pilihan video atau saring hasil dengan label **Viral** dan **Tidak viral**. Ketik judul, kanal, atau ID pada kolom **Pilih video uji**, atau gulir untuk melihat semua hasil. Pilih **Lihat Prediksi** untuk membandingkan hasil dengan label penelitian. Buka **Lihat 12 fitur model** untuk memeriksa input. Bagian **Contoh klasifikasi** memuat satu prediksi tepat dan dua jenis kesalahan, yaitu positif palsu dan negatif palsu.
+- **Tautan YouTube** menerima URL video publik dari salah satu kanal penelitian. **Tinjau Metadata** mengambil data YouTube terbaru, menampilkan 12 fitur dan acuan historis kanal pada 19 Juni 2026, serta memberi tahu jika video sudah tercatat di dataset. Jika video termasuk data uji, **Buka di Video Uji** membuka rekaman eksperimennya. **Lihat Prediksi** menjalankan model dan mengukur status video terhadap acuan historis.
 - **Kanal Penelitian** memuat 218 kanal dan jumlah video analisisnya. Daftar ditampilkan 10 kanal per halaman, dengan tautan ke setiap kanal.
 
 ## Isi proyek
 
 | Berkas | Kegunaan |
 | --- | --- |
-| app.py | Entry point Streamlit, alur Video Uji dan Link YouTube, serta daftar kanal. |
-| demo_data.py | Pembacaan dan validasi manifest, video uji, patokan kanal, dan metrik. |
+| app.py | Entry point Streamlit, alur Video Uji dan Tautan YouTube, serta daftar kanal. |
+| demo_data.py | Pembacaan dan validasi manifest, video uji, acuan kanal, dan metrik. |
 | demo_panels.py | Tampilan metadata, hasil, dan ringkasan evaluasi model. |
 | live_metadata.py | Cache dan pembatasan tinjauan YouTube API. |
 | video_picker.py | Kolom gabungan untuk mencari dan memilih video uji. |
@@ -29,9 +29,9 @@ Aplikasi Streamlit untuk mendemonstrasikan klasifikasi viralitas relatif pada pe
 
 Data runtime dibuat dari dataset penelitian yang disediakan. Ambang keputusan dikunci dari eksperimen semula. Aplikasi memeriksa checksum artefak sebelum membacanya dengan Joblib, lalu mencocokkan probabilitas contoh data uji. Tes regresi mencocokkan seluruh 7.639 prediksi.
 
-## Akses demo sidang
+## Akses aplikasi
 
-Jalankan demo dari laptop dan gunakan **Video Uji** untuk presentasi. Mode ini memakai data serta model yang disimpan di proyek dan berjalan tanpa API key. Untuk membagikan tautan kepada dosen, siapkan repositori privat dan aktifkan akses aplikasi privat, lalu undang email dosen sebagai viewer. Pada saat audit, repositori lama masih publik. Pastikan visibilitas lampiran penelitian juga sesuai dengan cakupan akses yang dimaksud. [Pengaturan berbagi Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app)
+Mode **Video Uji** menggunakan data serta model yang tersimpan di proyek dan berjalan tanpa API key. Untuk membagikan aplikasi kepada pengguna tertentu, gunakan repositori privat, aktifkan akses aplikasi privat, lalu undang mereka sebagai viewer. Pastikan visibilitas lampiran penelitian juga sesuai dengan cakupan akses yang dimaksud. [Pengaturan berbagi Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/share-your-app)
 
 ### Deploy privat ke Streamlit Community Cloud
 
@@ -44,7 +44,7 @@ Jalankan demo dari laptop dan gunakan **Video Uji** untuk presentasi. Mode ini m
    YOUTUBE_API_KEY = "ISI_DENGAN_API_KEY_YOUTUBE"
    ~~~
 
-5. Pilih **Deploy** dan periksa aplikasi berstatus privat sebelum mengundang dosen. Coba filter **Viral** dan **Tidak viral** di **Video Uji**, lalu pilih **Contoh dari data uji** di **Link YouTube** untuk memeriksa kedua tahap dan catatan dataset.
+5. Pilih **Deploy** dan periksa aplikasi berstatus privat sebelum mengundang pengguna. Coba filter **Viral** dan **Tidak viral** di **Video Uji**, lalu pilih **Contoh dari data uji** di **Tautan YouTube** untuk memeriksa kedua tahap dan catatan dataset.
 
 Streamlit menyimpan key di pengaturan privat aplikasi. Simpan Secret.txt secara terpisah dari repositori. Mode Video Uji tetap dapat dipakai ketika YouTube API belum dikonfigurasi. Jika artefak model belum terbaca, mode ini menampilkan keluaran eksperimen tersimpan dengan keterangan sumbernya.
 
@@ -68,7 +68,7 @@ Pengaturan key untuk pemeriksaan di laptop dapat disimpan di **.streamlit/secret
 .\.venv\Scripts\python.exe -m pip check
 ~~~
 
-Tes memeriksa prediksi dan metrik eksperimen, checksum model, cache, anggaran permintaan, serta alur Streamlit dengan respons API tiruan. Untuk verifikasi deployment dengan API asli, buka **Link YouTube**, pilih **Contoh dari data uji**, lalu pastikan tampilan menunjukkan waktu pengambilan metadata dan prediksi.
+Tes memeriksa prediksi dan metrik eksperimen, checksum model, cache, anggaran permintaan, serta alur Streamlit dengan respons API tiruan. Untuk verifikasi deployment dengan API asli, buka **Tautan YouTube**, pilih **Contoh dari data uji**, lalu pastikan tampilan menunjukkan waktu pengambilan metadata dan prediksi.
 
 ### Kuota YouTube
 
@@ -88,8 +88,8 @@ Jika dataset dan test_results.csv disediakan dalam folder terpisah, gunakan tamb
 
 ## Cara membaca hasil
 
-Prediksi model memakai metadata video dan kanal. Status historis membandingkan penayangan serta jumlah suka dan komentar saat diperiksa dengan patokan dari sampel video kanal pada 19 Juni 2026. Hasil untuk video terbaru bersifat eksploratif.
+Prediksi model memakai metadata video dan kanal. Status historis membandingkan penayangan serta jumlah suka dan komentar saat diperiksa dengan acuan dari sampel video kanal pada 19 Juni 2026. Hasil untuk video terbaru bersifat eksploratif.
 
-Di tab **Link YouTube**, **Umur saat diperiksa** menunjukkan selisih antara waktu publikasi dan waktu metadata diambil dari API. **Umur untuk model** menggunakan definisi eksperimen, yaitu selisih hari penuh ke acuan 1 Januari 2026 UTC dengan nilai minimum satu hari. Keduanya ditampilkan terpisah. Semua video yang terbit sejak 1 Januari 2026 memakai umur model satu hari. Panel hasil menampilkan presisi, recall, Average Precision, serta prevalensi dari video uji 2020–2025. Buka rincian untuk melihat matriks perbandingan. Kinerja pada video terbaru belum diukur.
+Pada mode **Tautan YouTube**, **Usia saat diperiksa** menunjukkan selisih antara waktu publikasi dan waktu metadata diambil dari API. **Usia video pada model** menggunakan definisi eksperimen, yaitu selisih hari penuh ke acuan 1 Januari 2026 UTC dengan nilai minimum satu hari. Keduanya ditampilkan terpisah. Semua video yang terbit sejak 1 Januari 2026 memakai umur model satu hari. Panel hasil menampilkan presisi, recall, Average Precision, serta prevalensi dari video uji 2020–2025. Buka rincian untuk melihat matriks perbandingan. Kinerja pada video terbaru belum diukur.
 
 [Repositori lampiran penelitian](https://github.com/oekxr/lampiran-klasifikasi-viralitas-youtube) · [Panduan deploy Streamlit](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
